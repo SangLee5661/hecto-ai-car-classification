@@ -165,3 +165,16 @@ outputs
 ensemble_results
 model_analysis_results
 swa_ensemble_submissions
+# IDE / OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# 데이터·결과물 (저장소에 올리지 않음)
+data/
+augmented_data/
+split_info/
+*.pth
+*.pt
+submission*.csv
