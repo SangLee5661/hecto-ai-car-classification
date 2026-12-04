@@ -16,6 +16,26 @@
 | 클래스 불균형, 약한 클래스 | 역빈도 클래스 가중치 + Focal Loss(γ=1.0) + F1 기반 **적응형 클래스 가중치** |
 | 어디서 틀리는지 파악 | 5-Fold 결과를 모은 **혼동 분석**(Top-K 혼동 쌍, 브랜드 내/간 혼동 비율) |
 
+### 계층 분류 구조
+
+```mermaid
+flowchart LR
+    A[차량 이미지<br/>384×384] --> B[ResNeXt50 / ResNet50<br/>백본]
+    B --> C[그룹 헤드<br/>10개 그룹]
+    B --> D[클래스 헤드<br/>396개 차종]
+    C -->|그룹 확신도 > 0.8이면<br/>해당 그룹 클래스 확률 보정| E[최종 396개 클래스 확률]
+    D --> E
+```
+
+- 그룹은 브랜드·계열 기준 10개이고, 숫자는 그룹에 속한 클래스 수입니다: 기아 58 · 현대 56 · BMW 49 · 미국 44 · 기타 독일차 42 · 유럽 프리미엄 39 · 일본/프랑스 37 · 벤츠 35 · 기타 21 · 제네시스 15
+- 학습 초반 10에폭은 그룹 헤드만 학습하고, 이후 클래스 손실의 비중을 키웁니다.
+
+### 색 편향
+
+![학습 이미지 차체 색 분포](docs/images/color_distribution.png)
+
+학습 이미지의 약 70%가 검은색이라, 모델이 색을 차종 단서로 외우지 않도록 차체 마스크 영역만 다른 색으로 바꾸는 증강을 넣었습니다. 드문 색일수록 더 많이 만들었습니다.
+
 ## 결과
 
 ### 대회 순위
@@ -70,7 +90,7 @@
 
 ## 내 역할
 
-- **클래스 그룹핑:** 396개 클래스를 브랜드·계열 기준으로 직접 분류 ([`self_classification.txt`](self_classification.txt) → [`car_class_mapping.csv`](car_class_mapping.csv)의 `new_group`). 계층 분류의 1차 라벨로 사용
+- **클래스 그룹핑:** 396개 클래스를 브랜드·계열 기준으로 직접 분류 ([`docs/self_classification.txt`](docs/self_classification.txt) → [`car_class_mapping.csv`](car_class_mapping.csv)의 `new_group`). 계층 분류의 1차 라벨로 사용
 - **색 편향 진단:** 학습 이미지의 차체 색 분포를 집계해 검은색 쏠림(약 70%)을 확인 → 색상 증강 도입 근거
 - **혼동 분석:** 자주 헷갈리는 클래스 쌍과 브랜드 내/간 혼동 비율 분석 ([`analysis/confusion_analysis.py`](resnext_car_classification/analysis/confusion_analysis.py))
 
@@ -78,7 +98,9 @@
 
 ```
 ├── car_class_mapping.csv          # 원본 클래스 → 브랜드 → 그룹(10개) 매핑
-├── self_classification.txt        # 클래스 수작업 분류 메모
+├── docs/
+│   ├── self_classification.txt    # 클래스 수작업 분류 메모
+│   └── images/                    # README 그림
 ├── requirements.txt
 ├── resnext_car_classification/    # 최종 ResNeXt50 기반 구현
 │   ├── config/                    # 경로·하이퍼파라미터 설정
